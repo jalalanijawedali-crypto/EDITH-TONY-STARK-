@@ -1,0 +1,6 @@
+{
+  "name": "EDITH AI",
+  "description": "Hands-free voice-first personal AI assistant supporting English, Urdu, and Roman Urdu",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EDITH AI</string>
+    <string name="app_subtitle">Even Dead, I\'m The Hero • Personal Tactical AI</string>
+    <string name="notification_listener_label">EDITH Notification Reader</string>
+    <string name="service_channel_name">EDITH Voice Sentinel</string>
+    <string name="service_channel_desc">Shows when EDITH is listening locally for Hey EDITH</string>
+    <string name="reminder_channel_name">EDITH Reminders</string>
+    <string name="reminder_channel_desc">Alerts for voice-scheduled reminders</string>
+    <string name="service_listening_title">EDITH Wake-Word Active</string>
+    <string name="service_listening_body">Say \"Hey EDITH\" anytime. Local audio processing only.</string>
+    <string name="service_paused_title">EDITH Voice Paused</string>
+    <string name="service_paused_body">Microphone monitoring is paused for privacy.</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+    <string name="nav_hud">HUD</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_system">System</string>
+    <string name="nav_settings">Config</string>
+    <string name="error_network_offline">Offline mode active. Using local EDITH core.</string>
+    <string name="error_ai_timeout">Gemini response timed out. Please try again, Sir.</string>
+    <string name="privacy_notice_local_audio">Wake-word audio is processed strictly on-device and never secretly recorded or uploaded.</string>
+</resources>

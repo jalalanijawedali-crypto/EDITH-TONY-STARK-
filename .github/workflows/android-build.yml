@@ -1,0 +1,116 @@
+name: EDITH AI Android Build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build & Test EDITH AI APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Initialize Gradle Wrapper if absent
+        run: |
+          if [ ! -x "./gradlew" ]; then
+            gradle wrapper --gradle-version 9.3.1
+            chmod +x ./gradlew
+          fi
+
+      - name: Configure debug keystore for CI debug signing
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Restore google-services.json from GitHub Secret (if configured)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from secret."
+          else
+            echo "GOOGLE_SERVICES_JSON secret not set; building with MissingGoogleServicesStrategy.WARN."
+          fi
+
+      - name: Resolve Gradle dependencies
+        run: ./gradlew :app:dependencies --configuration debugRuntimeClasspath --no-daemon
+
+      - name: Run unit and Robolectric tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Check release signing secrets
+        id: release_check
+        env:
+          HAS_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        run: |
+          echo "enabled=$HAS_KEYSTORE" >> "$GITHUB_OUTPUT"
+
+      - name: Build Signed Release APK (when secrets configured)
+        if: steps.release_check.outputs.enabled == 'true'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "${{ runner.temp }}/my-upload-key.jks"
+          export KEYSTORE_PATH="${{ runner.temp }}/my-upload-key.jks"
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Stage APK outputs with version metadata
+        run: |
+          mkdir -p "${{ runner.temp }}/edith-apks"
+          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          cp app/build/outputs/apk/debug/app-debug.apk "${{ runner.temp }}/edith-apks/app-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "${{ runner.temp }}/edith-apks/EDITH-AI-v${VERSION_NAME}-debug.apk"
+          if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "${{ runner.temp }}/edith-apks/app-release.apk"
+            cp app/build/outputs/apk/release/app-release.apk "${{ runner.temp }}/edith-apks/EDITH-AI-v${VERSION_NAME}-release.apk"
+          fi
+          ls -lh "${{ runner.temp }}/edith-apks"
+
+      - name: Upload EDITH-Android-APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EDITH-Android-APK
+          path: ${{ runner.temp }}/edith-apks/*.apk
+          retention-days: 30
+
+      - name: Clean up temporary secrets
+        if: always()
+        run: |
+          rm -f "${{ runner.temp }}/my-upload-key.jks" debug.keystore app/google-services.json

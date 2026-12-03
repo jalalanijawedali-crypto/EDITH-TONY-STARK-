@@ -1,0 +1,41 @@
+# Gradle & Kotlin caches
+*.iml
+.gradle/
+.kotlin/
+/build/
+/app/build/
+!.build-outputs/
+!.build-outputs/app-debug.apk
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Local IDE files
+/.idea/
+.DS_Store
+
+# Local environment & API keys (NEVER commit)
+local.properties
+.env
+.env.*
+!.env.example
+app/google-services.json
+app/src/main/res/values/firebase_applet_config.xml
+
+# Signing keystores & credentials (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pem
+debug.keystore
+debug.keystore.base64
+my-upload-key.jks
+keystore.properties
+signing.properties
+
+# Build outputs (keep APK_DOWNLOAD and .build-outputs copies available)
+*.apk
+*.aab
+!APK_DOWNLOAD/
+!APK_DOWNLOAD/app-debug.apk
+!.build-outputs/app-debug.apk
